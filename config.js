@@ -1,8 +1,8 @@
 // Configurazione PUBBLICA del sito. La anon key di Supabase è fatta per stare nel browser:
 // la sicurezza è garantita dalla RLS del database. NON mettere qui la service_role key.
 window.RN_CONFIG = {
-  SUPABASE_URL: "https://rncqjsnlaxnwelqpngac.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_Be2n3qXwXgiqwS8KvrqVHg_GQhemwQs",
+  SUPABASE_URL: "https://INSERISCI-IL-TUO-PROGETTO.supabase.co",
+  SUPABASE_ANON_KEY: "INSERISCI-LA-ANON-KEY",
   SITE_URL: "https://www.romanews24.it",
   SOCIAL: {
     TikTok: "https://www.tiktok.com/@romanews24",

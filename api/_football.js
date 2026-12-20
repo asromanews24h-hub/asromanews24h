@@ -35,7 +35,8 @@ async function syncMatches() {
   const r = await fetch(url, { headers: { "X-Auth-Token": token }, signal: AbortSignal.timeout(10000) });
   if (!r.ok) return { ok: false, reason: `football-data.org ha risposto ${r.status}` };
   const data = await r.json();
-  const rows = (data.matches || []).map((m) => ({
+  // Solo partite della Roma (l'ID squadra deve comparire come casa o ospite)
+  const rows = (data.matches || []).filter((m) => String(m.homeTeam?.id) === String(team) || String(m.awayTeam?.id) === String(team)).map((m) => ({
     external_id: m.id,
     kickoff: m.utcDate,
     competition: (m.competition && m.competition.name) || "Partita",

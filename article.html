@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notizia | Romanews24</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/config.js"></script>
+<script src="/assets/md.js"></script>
+</head>
+<body>
+<div id="site-header"></div>
+<main class="wrap"><article class="article" id="article"><p class="empty">Carico la notizia…</p></article></main>
+<div id="site-footer"></div>
+<script type="module">
+  import { sb, esc, fmtDateTime } from "/assets/app.js";
+  const slug = (new URLSearchParams(location.search).get("slug") || "").replace(/[^a-z0-9-]/gi, "");
+  const art = document.getElementById("article");
+  const { data } = await sb.from("posts").select("*,categories(name,slug)").eq("slug", slug).maybeSingle();
+  if (!data) {
+    art.innerHTML = `<h1>Notizia non trovata</h1><p><a href="/">Torna alla home</a></p>`;
+    import("/assets/app.js").then((m) => m.mountChrome());
+  } else {
+    const p = data, url = location.origin + "/news/" + p.slug;
+    document.title = p.title + " | Romanews24";
+    art.dataset.postId = p.id; art.dataset.categoryId = p.category_id || ""; art.dataset.url = url;
+    const u = encodeURIComponent(url), t = encodeURIComponent(p.title);
+    const share = [["WhatsApp", `https://wa.me/?text=${t}%20${u}`], ["Telegram", `https://t.me/share/url?url=${u}&text=${t}`], ["X", `https://twitter.com/intent/tweet?url=${u}&text=${t}`], ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${u}`]]
+      .map(([n, h]) => `<a class="pill" href="${esc(h)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join("");
+    art.innerHTML = `${p.categories ? `<a class="cat" href="/?cat=${esc(p.categories.slug)}">${esc(p.categories.name)}</a>` : ""}
+      <h1>${esc(p.title)}</h1>
+      <div class="meta"><time>${fmtDateTime(p.publish_at)}</time><span id="views">👁 ${p.views}</span></div>
+      ${p.excerpt ? `<p class="lead">${esc(p.excerpt)}</p>` : ""}
+      ${p.cover_url ? `<img class="cover" src="${esc(p.cover_url)}" alt="${esc(p.title)}">` : ""}
+      <div class="body prose">${window.md(p.content || "")}</div>
+      ${(p.gallery || []).length ? `<div class="gallery">${p.gallery.map((g) => `<img loading="lazy" src="${esc(g)}" alt="">`).join("")}</div>` : ""}
+      <div id="tags" class="pills"></div>
+      <section class="block"><div class="pills"><strong>Condividi:</strong>${share}<button class="pill gold" id="copy">Copia link</button></div><div class="pills" id="reactions"></div></section>
+      <section class="block"><h2 class="display" style="font-size:22px">Commenti</h2><div id="comments"></div>
+        <form id="cform" style="margin-top:12px;display:grid;gap:8px"><input class="f" name="name" placeholder="Il tuo nome" maxlength="40" required>
+        <input name="website" tabindex="-1" autocomplete="off" style="display:none"><textarea class="f" name="body" rows="3" maxlength="1000" placeholder="Scrivi un commento (sarà pubblicato dopo moderazione)" required></textarea>
+        <div><button class="pill">Invia</button> <span id="cmsg" style="font-size:14px"></span></div></form></section>
+      <section class="block"><h2 class="display" style="font-size:22px">Notizie correlate</h2><div class="grid" id="related"></div></section>`;
+    import("/assets/article.js");
+  }
+</script>
+</body>
+</html>

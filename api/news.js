@@ -27,6 +27,8 @@ module.exports = async (req, res) => {
   const safeSlug = String(slug || "").replace(/[^a-z0-9-]/gi, "");
   const rows = safeSlug ? await rest(`posts?slug=eq.${safeSlug}&select=*,categories(name,slug)`) : [];
   const post = rows[0];
+  // Se il server non riesce a leggere la notizia (es. variabili Vercel mancanti), passa alla versione che legge da config.js
+  if (!post && safeSlug) { res.statusCode = 302; res.setHeader("Location", "/article?slug=" + safeSlug); return res.end(); }
   if (!post) { res.statusCode = 404; res.setHeader("Content-Type", "text/html; charset=utf-8"); return res.end('<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/assets/style.css"><div class="wrap empty"><h1>Notizia non trovata</h1><a href="/">Torna alla home</a></div>'); }
 
   const url = `${site}/news/${post.slug}`;

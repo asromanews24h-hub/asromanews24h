@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Romanews24 – Tutte le notizie sulla AS Roma</title>
+<meta name="description" content="Calciomercato, partite, allenamenti, interviste e conferenze stampa: tutto sulla Roma, ogni giorno.">
+<link rel="canonical" href="https://www.romanews24.it/">
+<meta property="og:site_name" content="Romanews24"><meta property="og:locale" content="it_IT"><meta property="og:type" content="website">
+<meta property="og:title" content="Romanews24 – Tutte le notizie sulla AS Roma">
+<meta property="og:description" content="Calciomercato, partite, allenamenti, interviste e conferenze stampa.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/config.js"></script>
+</head>
+<body>
+<div id="site-header"></div>
+<main class="wrap">
+  <section class="hero" id="hero"><h1>Tutto sulla <b>Roma</b>,<br>ogni giorno.</h1><p>Notizie, interviste, calciomercato e il Giornale del Giorno ogni mattina.</p></section>
+  <section id="matches-sec"><div class="section-h"><h2>Roma in campo</h2><a href="/partite">Tutto il calendario →</a></div><div id="matches"></div></section>
+  <div id="paper-banner" style="margin-top:22px"></div>
+  <div class="section-h"><h2 id="title">Ultime notizie</h2></div>
+  <div class="grid" id="feed"></div>
+  <div class="more" id="more"></div>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+  import { mountChrome, getFeed, cardHTML, sb, $, esc, qs, PAGE_SIZE } from "/assets/app.js";
+  import { mountMatchesWidget } from "/assets/matches.js";
+  mountChrome();
+
+  // Filtri da URL: /?cat=interviste  /?tag=malen  /?q=gasperini
+  const f = { cat: qs("cat"), tag: qs("tag"), q: qs("q") };
+  const filtered = f.cat || f.tag || f.q;
+  if (filtered) { $("#hero").remove(); $("#matches-sec").remove(); } else mountMatchesWidget($("#matches"));
+  if (f.q) $("#title").innerHTML = `Risultati per “${esc(f.q)}”`;
+  if (f.cat) $("#title").textContent = f.cat.replace(/-/g, " ");
+  if (f.tag) $("#title").textContent = "#" + f.tag;
+
+  // Banner "ora in edicola"
+  if (!filtered) {
+    const { data: paper } = await sb.from("daily_newspapers").select("title,edition_date").eq("status", "published").order("edition_date", { ascending: false }).limit(1).maybeSingle();
+    if (paper) $("#paper-banner").innerHTML = `<a class="banner-paper" href="/giornale"><div><small>Ora in edicola</small><div class="serif" style="font-size:20px;font-weight:700">${esc(paper.title)}</div></div><span style="font-size:28px">📰</span></a>`;
+  }
+
+  // Infinite scroll
+  let page = 0, done = false, busy = false;
+  async function load() {
+    if (done || busy) return; busy = true;
+    $("#more").textContent = "Carico…";
+    const posts = await getFeed({ ...f, page });
+    $("#feed").insertAdjacentHTML("beforeend", posts.map(cardHTML).join(""));
+    if (posts.length < PAGE_SIZE) { done = true; $("#more").textContent = page === 0 && !posts.length ? "Nessuna notizia trovata." : "Hai letto tutto 💛"; }
+    else $("#more").textContent = "";
+    page++; busy = false;
+  }
+  new IntersectionObserver((e) => e[0].isIntersecting && load(), { rootMargin: "500px" }).observe($("#more"));
+  load();
+</script>
+</body>
+</html>

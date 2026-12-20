@@ -1,192 +1,90 @@
-# Romanews24
+# Romanews24 — sito in HTML (Vercel + Supabase)
 
-Portale di notizie calcistiche dedicato all'AS Roma.  
-Stack: **Next.js 15 (App Router) + Supabase + Tailwind + Vercel**.
+Nessuna installazione, nessuna build: sono file HTML/CSS/JS caricati su Vercel, più 4 piccole funzioni in `api/` (anteprime social degli articoli, sitemap, risultati delle partite, suggerimento da link). Il database, il login e le immagini stanno su Supabase.
 
-Lingua interfaccia: **Italiano**. Colori ufficiali giallorossi.
+## Cosa c'è
 
----
+**Sito pubblico** — home con "Roma in campo" (prossima partita con conto alla rovescia, ultimi risultati, prossimi impegni), feed notizie con scroll infinito, pagina articolo (gallery, condivisione, reazioni, commenti moderati, correlate), categorie, tag, ricerca, **Calendario e risultati** (`/partite`), **Giornale del Giorno** con archivio, banner Breaking News, tema chiaro/scuro, SEO (meta, Open Graph, JSON-LD, sitemap).
 
-## Funzionalità
+**Area staff** (`/admin/`) — dashboard con grafico visite, elenco notizie con filtri e azioni rapide (pubblica/ritira, duplica), editor completo (Markdown con anteprima, foto, gallery, tag, programmazione, anteprima Google, contatori, salvataggio automatico di sicurezza, suggerimento da link), **card social + PDF per ogni notizia**, libreria media, giornale (genera/modifica/pubblica), partite (sync automatica o a mano), categorie e tag, moderazione commenti, gestione team (Admin/Redattore), impostazioni.
 
-### Pubblico
-- Homepage con feed notizie (card, categorie, views)
-- Pagina articolo completa + Open Graph + share (WhatsApp, Telegram, X, Facebook, copia link)
-- Giornale del Giorno (edizione automatica dalle ultime 24h)
-- Categorie, ricerca full-text (italiano)
-- Pagine statiche: Chi siamo, Contatti, Privacy, Cookie
-- SEO: metadata dinamici, sitemap, robots
+## Le card (come i tuoi esempi, senza barra di ricerca)
 
-### Staff / Admin
-- Login Supabase Auth (email + password)
-- Ruoli: `admin` e `editor` (via tabella `profiles` + RLS)
-- Dashboard con conteggi e lista articoli
-- Creazione / modifica / eliminazione notizie
-- Upload immagini su Supabase Storage
-- Stati: bozza · programmata · pubblicata
-- Flag Breaking news
+Nell'editor, sezione **Card social + PDF**: scrivi nome, fascia ("Intervista", "Conferenza stampa"…) e citazione; le parole tra `*asterischi*` diventano gialle. Vedi l'anteprima dal vivo. Quando salvi, il browser genera la card 1080×1350 (e una slide per ogni riga di "slide successive") e il **PDF del carosello**, e li salva su Supabase. Sono scaricabili dall'editor (PNG/PDF) e la card diventa l'immagine di anteprima quando condividi il link.
 
-### Automazioni (Vercel Cron)
-- `0 6 * * *` → pubblica articoli programmati (`/api/cron/publish-scheduled`)
-- `0 5 * * *` → genera bozza (o pubblica) del Giornale del Giorno (`/api/cron/newspaper`)
+Metti nella cartella `assets/` i tuoi file del brand (PNG con sfondo trasparente):
+- `wolf.png` — il lupo rosso (compare in alto a sinistra)
+- `logo.png` — logo ROMANEWS24 (facoltativo: senza, viene disegnato a testo)
 
----
+Per ritoccare posizioni e dimensioni: `assets/card.js` (misure in pixel, commentate).
+Usa foto **caricate come file** nell'editor: le immagini incollate da altri siti possono non funzionare nelle card.
 
-## Setup passo-passo
+## Messa online, passo per passo
 
-### 1. Supabase
+### 1) Supabase
+1. Crea un progetto su supabase.com.
+2. **Database → Extensions**: attiva **pg_cron** (serve al Giornale automatico).
+3. **SQL Editor**:
+   - progetto nuovo → incolla ed esegui `supabase/schema.sql`, poi (facoltativo) `supabase/seed.sql`;
+   - hai **già eseguito il vecchio schema** → esegui solo `supabase/migration.sql` (aggiunge il necessario senza toccare i dati).
+4. **Authentication → Sign In / Providers**: disattiva **"Allow new users to sign up"** (così nessun estraneo può creare account).
+5. **Authentication → Users → Add user**: crea il tuo utente (email + password). Poi rendilo admin, nel SQL Editor:
+   ```sql
+   update public.profiles set role = 'admin' where email = 'tua@email.it';
+   ```
+   I nuovi utenti partono "In attesa" (nessun accesso) finché non li abiliti da **Team**.
+6. **Authentication → URL Configuration**: Site URL = indirizzo del sito; aggiungi `https://tuosito/admin/` ai Redirect URLs (serve per il link via email).
+7. **Project Settings → API**: copia *Project URL*, chiave *anon* e chiave *service_role*.
 
-1. Crea un nuovo progetto su [supabase.com](https://supabase.com).
-2. Vai in **SQL Editor** e esegui in ordine:
-   - `supabase/schema.sql` (tabelle, indici, RLS, storage policies, funzioni)
-   - `supabase/seed.sql` (categorie, tag, 6 notizie demo)
-3. **Authentication → Providers**: abilita Email.
-4. **Authentication → URL Configuration**:
-   - Site URL: `https://tuo-dominio.vercel.app` (o `http://localhost:3000` in dev)
-   - Redirect URLs: aggiungi `http://localhost:3000/**` e `https://tuo-dominio.vercel.app/**`
-5. **Storage**: lo schema crea il bucket `romanews-media`. Verifica che esista e sia pubblico in lettura.
-6. Crea il primo utente staff:
-   - Authentication → Users → Add user (email + password)
-   - Copia l'UUID dell'utente
-   - In SQL Editor:
-     ```sql
-     insert into public.profiles (id, display_name, role)
-     values ('UUID-DELL-UTENTE', 'Redazione', 'admin')
-     on conflict (id) do update set role = 'admin';
-     ```
+### 2) `config.js`
+Apri `config.js` e inserisci URL Supabase, chiave **anon**, indirizzo del sito e i link social. La chiave anon è pubblica per progetto: la sicurezza la fanno le regole del database (RLS). **Mai** la service_role qui.
 
-### 2. Variabili d'ambiente
+### 3) Vercel
+1. Carica la cartella su un repository GitHub e importalo su vercel.com (*Add New → Project*). Framework: **Other**, nessun build command, nessuna output directory.
+2. **Settings → Environment Variables**:
 
-Copia `.env.example` in `.env.local` e compila:
+| Variabile | Valore |
+|---|---|
+| `SUPABASE_URL` | Project URL |
+| `SUPABASE_ANON_KEY` | chiave anon |
+| `SITE_URL` | `https://www.tuodominio.it` |
+| `SUPABASE_SERVICE_ROLE_KEY` | chiave service_role (solo server) |
+| `FOOTBALL_DATA_TOKEN` | token gratuito di football-data.org (vedi sotto) |
+| `FOOTBALL_TEAM_ID` | facoltativa, default `100` (AS Roma) |
 
-```env
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-SUPABASE_SERVICE_ROLE_KEY=eyJ...   # MAI esporre al client
-CRON_SECRET=una-stringa-lunga-e-casuale
-# Opzionale: pubblica automaticamente il giornale invece di lasciarlo in bozza
-# AUTO_PUBLISH_NEWSPAPER=true
+3. Deploy. Poi apri `/admin/` e accedi.
+
+### 4) Partite automatiche
+1. Registrati su football-data.org (piano gratuito) e copia il token nelle variabili Vercel.
+2. Il calendario si aggiorna da solo: quando qualcuno visita il sito, se i dati sono vecchi vengono rinfrescati (ogni 30 minuti; ogni 2 minuti se c'è una partita in corso o imminente). Il piano gratuito ha limite di 10 richieste al minuto e copre solo alcune competizioni: per le altre (o se non imposti il token) aggiungi le partite a mano da **Partite → Aggiungi**.
+3. **Verifica una volta** che l'ID squadra sia corretto: dall'admin premi "Aggiorna da football-data" e controlla che le partite siano della Roma.
+
+## Giornale del Giorno automatico
+Tutto dentro Supabase (pg_cron), senza server: ogni ora al minuto 5 controlla l'ora di Roma. Di sera (default 22) crea la bozza dell'edizione di domani con le notizie delle ultime 24 ore (punteggio = visualizzazioni + breaking + freschezza); di mattina (default 07) la pubblica se "pubblica in automatico" è attivo o se l'hai segnata "pronta". Gli orari si cambiano da **Impostazioni**. Da **Giornale** puoi generarla a mano, correggere titoli e sommari, togliere notizie e vedere l'anteprima.
+
+## Prompt facoltativo per riscrivere il Giornale con un'IA
+```
+Sei il caporedattore del quotidiano digitale "Romanews24 – Il Giornale del Giorno", dedicato alla AS Roma.
+Ti passo le notizie delle ultime 24 ore (JSON: id, titolo, estratto, categoria, visualizzazioni, breaking).
+Scegli l'apertura (priorità: breaking, partita, mercato ufficiale), fino a 4 "in evidenza" e 8 "in breve".
+Per ognuna scrivi titolo da quotidiano (max 70 caratteri) e sommario (apertura 35-45 parole, evidenza 25-30, breve 15-20).
+Italiano sobrio, nessun dato che non sia nel testo, niente clickbait, non inventare dichiarazioni.
+Rispondi SOLO con JSON: {"headline":{"postId","title","summary"},"featured":[...],"briefs":[...]}
 ```
 
-### 3. Locale
+## Da sapere
+- **Fonti esterne**: "Importa" legge solo titolo, descrizione e immagine pubblici di un link; il testo lo scrivi tu citando la fonte. Verifica sempre i diritti di foto e loghi.
+- **Non incluse**: notifiche push (strada consigliata: OneSignal) e un filtro anti-spam oltre al campo trappola e alla moderazione.
+- **Privacy e Cookie Policy** sono modelli: fai rivedere i testi prima di andare online.
+- **Non verificato dal vivo qui**: collegamento a un vero progetto Supabase, risposta reale di football-data.org e generazione del PDF con la libreria jsPDF (caricata da cdnjs). Ho collaudato interfaccia, card, salvataggio, funzioni `api/` e conversione dei dati con un Supabase simulato: al primo avvio reale controlla questi tre punti.
+- Il font Anton (OFL) è incluso in `assets/fonts/`.
 
-```bash
-npm install
-npm run dev
+## Struttura
 ```
-
-Apri http://localhost:3000  
-Staff: http://localhost:3000/staff/login
-
-### 4. Deploy su Vercel
-
-1. Push del repo su GitHub.
-2. Import project su Vercel.
-3. Aggiungi le stesse env vars (con `NEXT_PUBLIC_SITE_URL` = URL di produzione).
-4. Deploy.
-5. In Vercel → Project → Settings → Cron Jobs: i job definiti in `vercel.json` vengono registrati automaticamente.
-6. Verifica che `CRON_SECRET` sia impostato: le route cron controllano `Authorization: Bearer <CRON_SECRET>`.
-
----
-
-## Struttura cartelle
-
+index.html  partite.html  giornale.html  chi-siamo / contatti / privacy / cookie .html
+config.js   vercel.json   robots.txt
+assets/     style.css, app.js, matches.js, card.js, article.js, md.js, fonts/  (+ wolf.png, logo.png tuoi)
+api/        news.js (articolo con anteprime social), matches.js + _football.js, sitemap.js, suggest.js
+admin/      index.html, admin.css, main.js, core.js e una vista per sezione (v-*.js)
+supabase/   schema.sql, migration.sql, seed.sql
 ```
-src/
-  app/
-    (public)/          # layout pubblico
-      page.tsx         # homepage
-      notizie/[slug]/  # articolo
-      categoria/[slug]
-      ricerca/
-      giornale/
-      [page]/          # chi-siamo, contatti, privacy, cookie
-    staff/             # area protetta
-      login/
-      nuovo/
-      edit/[id]/
-      actions.ts       # server actions
-    api/
-      cron/
-        newspaper/
-        publish-scheduled/
-      staff/upload/
-  components/          # UI riutilizzabile
-  lib/
-    supabase/          # client, server, admin, public
-    auth.ts
-    types.ts
-    utils.ts
-supabase/
-  schema.sql
-  seed.sql
-```
-
----
-
-## Schema database (principale)
-
-| Tabella | Ruolo |
-|---------|--------|
-| `profiles` | Utenti staff + ruolo |
-| `categories` | Categorie notizie |
-| `tags` / `post_tags` | Tag |
-| `posts` | Articoli (full-text search italiano) |
-| `post_images` | Gallery |
-| `daily_newspapers` + `newspaper_posts` | Giornale del giorno |
-| `comments` | Commenti moderati |
-| `post_reactions` | Like/reazioni |
-| `news_suggestions` | Coda suggerimenti da fonti esterne |
-| `site_settings` | Breaking banner, link social |
-
-Tutte le tabelle hanno **RLS**. Solo lo staff autenticato con profilo può scrivere.
-
----
-
-## Generazione Giornale del Giorno
-
-Il cron `/api/cron/newspaper` (ogni giorno alle 05:00 UTC ≈ 06:00/07:00 Italia):
-
-1. Prende le notizie pubblicate nelle ultime 24 ore.
-2. Crea/aggiorna l'edizione del giorno (`daily_newspapers`).
-3. Collega gli articoli ordinati in `newspaper_posts`.
-4. Di default lascia lo stato **draft** (lo staff può rivedere).  
-   Imposta `AUTO_PUBLISH_NEWSPAPER=true` solo dopo aver definito la policy editoriale.
-
-Puoi anche richiamare manualmente l'endpoint con header `Authorization: Bearer $CRON_SECRET`.
-
----
-
-## SEO e performance
-
-- `generateMetadata` dinamico su articoli (title, description, OG, Twitter card).
-- `sitemap.ts` e `robots.ts`.
-- `revalidate` ISR (60s homepage/articoli, 300s giornale).
-- Immagini su Supabase Storage + `next/image` con remotePatterns.
-- Font Oswald (display) + system sans.
-- Mobile-first, colori Roma (`roma-deep`, `roma-wine`, `roma-gold`).
-
-Consigli extra:
-- Aggiungere Tiptap/Lexical per rich-text vero.
-- Abilitare Supabase Realtime per breaking news live.
-- OneSignal / Web Push per notifiche.
-- Rate-limit sulle view e sui commenti.
-- Completare Privacy/Cookie con testi legali reali + banner consenso.
-
----
-
-## Checklist pre-produzione
-
-- [ ] RLS testata con utenti anon e staff
-- [ ] Bucket Storage e policy verificate
-- [ ] Primo admin creato e login funzionante
-- [ ] Cron secret e job attivi su Vercel
-- [ ] Site URL e redirect Auth aggiornati
-- [ ] Seed demo sostituito con contenuti reali
-- [ ] Privacy Policy e Cookie Policy legali
-- [ ] Backup Supabase e monitoring errori
-
----
-
-Romanews24 – il cuore giallorosso, ogni giorno.

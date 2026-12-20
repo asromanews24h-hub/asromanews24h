@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il Giornale del Giorno | Romanews24</title>
+<meta name="description" content="Le notizie più importanti sulla Roma delle ultime 24 ore, impaginate come un quotidiano.">
+<link rel="canonical" href="https://www.romanews24.it/giornale">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/config.js"></script>
+</head>
+<body>
+<div id="site-header"></div>
+<main class="wrap">
+  <div id="paper"></div>
+  <section class="block"><h2 class="display" style="font-size:26px;margin:0 0 10px">Archivio</h2><div class="pills" id="archive"></div></section>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+  import { mountChrome, newspaperHTML, sb, $, qs } from "/assets/app.js";
+  mountChrome();
+  const date = qs("date");
+  let q = sb.from("daily_newspapers").select("*").eq("status", "published");
+  q = date ? q.eq("edition_date", date) : q.order("edition_date", { ascending: false }).limit(1);
+  const { data } = await q;
+  const paper = data?.[0];
+  $("#paper").innerHTML = paper ? newspaperHTML(paper) : `<p class="empty">La prima edizione uscirà domattina alle 07:00. 📰</p>`;
+  const { data: arch } = await sb.from("daily_newspapers").select("edition_date").eq("status", "published").order("edition_date", { ascending: false }).limit(14);
+  $("#archive").innerHTML = (arch || []).map((a) => `<a class="pill line" href="/giornale?date=${a.edition_date}">${a.edition_date}</a>`).join("");
+</script>
+</body>
+</html>

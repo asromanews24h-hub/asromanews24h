@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario e risultati AS Roma | Romanews24</title>
+<meta name="description" content="Tutte le partite della Roma: calendario, orari, risultati e competizioni, sempre aggiornati.">
+<link rel="canonical" href="https://www.romanews24.it/partite">
+<meta property="og:title" content="Calendario e risultati AS Roma | Romanews24"><meta property="og:type" content="website">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/config.js"></script>
+</head>
+<body>
+<div id="site-header"></div>
+<main class="wrap">
+  <h1 class="page-title">Calendario e <em>risultati</em></h1>
+  <div id="hero"></div>
+  <div class="tabs" id="tabs"><button class="on" data-t="cal">Calendario</button><button data-t="res">Risultati</button></div>
+  <div class="pills" id="comps" style="margin-top:0"></div>
+  <div id="list" class="mtable"></div>
+  <p class="muted" style="font-size:12px;margin-top:20px">Orari in fuso orario italiano. Risultati e calendario possono subire ritardi di qualche minuto.</p>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+  import { mountChrome, $ } from "/assets/app.js";
+  import { fetchMatches, upcoming, results, rowHTML, heroHTML, fmtMonth } from "/assets/matches.js";
+  mountChrome();
+  const ms = await fetchMatches();
+  const up = upcoming(ms), res = results(ms);
+  $("#hero").innerHTML = heroHTML(up[0]);
+  let tab = "cal", comp = "";
+  const comps = [...new Set(ms.map((m) => m.competition))];
+  function draw() {
+    $("#comps").innerHTML = comps.length > 1 ? [["", "Tutte"], ...comps.map((c) => [c, c])].map(([v, l]) => `<button class="pill ${comp === v ? "" : "line"}" data-c="${v.replace(/"/g, "&quot;")}">${l}</button>`).join("") : "";
+    const src = (tab === "cal" ? up : res).filter((m) => !comp || m.competition === comp);
+    if (!src.length) { $("#list").innerHTML = `<p class="empty">Nessuna partita da mostrare.</p>`; return; }
+    let last = "", html = "";
+    src.forEach((m) => { const mo = fmtMonth(m.kickoff); if (mo !== last) { html += `<h3 class="month">${mo}</h3>`; last = mo; } html += rowHTML(m); });
+    $("#list").innerHTML = html;
+  }
+  $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; tab = b.dataset.t; [...$("#tabs").children].forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+  $("#comps").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; comp = b.dataset.c; draw(); });
+  draw();
+  // il conto alla rovescia vive in matches.js (mountMatchesWidget); qui lo riproduciamo in modo semplice
+  const box = document.querySelector("[data-kick]"), cd = document.querySelector("[data-cd]");
+  if (box && cd && !box.classList.contains("is-live")) {
+    const t = () => { const ms2 = new Date(box.dataset.kick) - Date.now(); if (ms2 <= 0) return (cd.textContent = "Sta per iniziare…");
+      const d = Math.floor(ms2 / 864e5), h = Math.floor(ms2 / 36e5) % 24, m = Math.floor(ms2 / 6e4) % 60; cd.textContent = `Mancano ${d ? d + "g " : ""}${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m`; };
+    t(); setInterval(t, 30000);
+  }
+</script>
+</body>
+</html>

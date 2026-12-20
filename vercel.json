@@ -1,12 +1,37 @@
 {
-  "crons": [
+  "cleanUrls": true,
+  "rewrites": [
     {
-      "path": "/api/cron/publish-scheduled",
-      "schedule": "0 6 * * *"
+      "source": "/news/id/:id",
+      "destination": "/api/news?id=:id"
     },
     {
-      "path": "/api/cron/newspaper",
-      "schedule": "0 5 * * *"
+      "source": "/news/:slug",
+      "destination": "/api/news?slug=:slug"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/admin/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
     }
   ]
 }

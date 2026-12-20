@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import { formatDate, absoluteUrl } from "@/lib/utils";
 import { ShareBar } from "@/components/share-bar";
+import { ViewTracker } from "@/components/view-tracker";
 export const revalidate = 60;
+export async function generateStaticParams(){ return []; } // enables on-demand ISR caching
 type Props = { params: Promise<{slug:string}> };
 async function getPost(slug:string) {
- const supabase=await createClient();
+ const supabase=createPublicClient();
  const {data}=await supabase.from("posts").select("*,category:categories(name,slug)").eq("slug",slug).eq("status","published").single();
  return data;
 }
@@ -18,11 +20,9 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
 }
 export default async function ArticlePage({params}:Props){
  const {slug}=await params; const post=await getPost(slug); if(!post)notFound();
- const supabase=await createClient();
- // Best-effort RPC: tracking failures must never block article rendering.
- void supabase.rpc("track_post_view",{post_uuid:post.id});
+ const supabase=createPublicClient();
  const {data:related}=await supabase.from("posts").select("id,title,slug").eq("status","published").eq("category_id",post.category_id).neq("id",post.id).limit(3);
- return <article className="mx-auto max-w-4xl animate-rise">
+ return <article className="mx-auto max-w-4xl animate-rise"><ViewTracker postId={post.id}/>
   <Link href="/" className="text-xs font-bold uppercase tracking-widest text-roma-wine">← Torna alle notizie</Link>
   <div className="mt-6"><span className="eyebrow">{post.category?.name??"AS Roma"} · {formatDate(post.published_at??post.created_at)}</span><h1 className="display mt-3 text-4xl leading-[1.05] text-roma-deep md:text-6xl">{post.title}</h1>{post.excerpt&&<p className="mt-5 max-w-3xl text-lg leading-8 text-gray-600">{post.excerpt}</p>}</div>
   {post.cover_image&&<div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-2xl bg-roma-deep"><Image src={post.cover_image} alt={post.title} fill priority sizes="100vw" className="object-cover"/></div>}

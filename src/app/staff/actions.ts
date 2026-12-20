@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth";
 const PostInput=z.object({title:z.string().min(5).max(180),excerpt:z.string().max(400).optional(),content:z.string().min(20),category_id:z.string().uuid().optional(),status:z.enum(["draft","published","scheduled"]),published_at:z.string().optional(),cover_image:z.string().url().optional()});
-function slugify(s:string){return s.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"").slice(0,170);}
+function slugify(s:string){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"").slice(0,170);}
 export async function savePost(formData:FormData){
  const {supabase,user}=await requireStaff();
  const parsed=PostInput.safeParse(Object.fromEntries(formData));

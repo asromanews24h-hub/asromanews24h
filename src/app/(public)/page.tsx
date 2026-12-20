@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import { PostCard } from "@/components/post-card";
 import type { Post } from "@/lib/types";
 export const revalidate = 60;
 export default async function HomePage() {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase.from("posts").select("id,title,slug,excerpt,content,cover_image,published_at,created_at,views_count,is_breaking,category:categories(id,name,slug,color)").eq("status","published").lte("published_at",new Date().toISOString()).order("published_at",{ascending:false}).limit(13);
   const posts = (data ?? []) as unknown as Post[];
   return <div className="animate-rise">

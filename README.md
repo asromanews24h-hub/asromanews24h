@@ -1,102 +1,192 @@
-# Romanews24 — Next.js + Supabase
+# Romanews24
 
-Portale editoriale indipendente dedicato all'AS Roma. Stack: Next.js 15 App Router, TypeScript, Tailwind CSS, Supabase Auth/Postgres/Storage e Vercel Cron.
+Portale di notizie calcistiche dedicato all'AS Roma.  
+Stack: **Next.js 15 (App Router) + Supabase + Tailwind + Vercel**.
 
-## Struttura
+Lingua interfaccia: **Italiano**. Colori ufficiali giallorossi.
 
-```text
-src/
-  app/
-    (public)/                 # home, categorie, articoli, giornale, pagine statiche
-    staff/                    # login, dashboard, creazione articoli
-    api/cron/                 # generazione giornale e pubblicazione programmata
-    layout.tsx, globals.css, robots.ts, sitemap.ts
-  components/                 # header, footer, card, condivisione
-  lib/supabase/               # client browser/server e service role server-only
-  lib/                        # auth, types, utils
-supabase/
-  schema.sql                  # tabelle, indici, funzioni, RLS, Storage
-  seed.sql
-vercel.json
+---
+
+## Funzionalità
+
+### Pubblico
+- Homepage con feed notizie (card, categorie, views)
+- Pagina articolo completa + Open Graph + share (WhatsApp, Telegram, X, Facebook, copia link)
+- Giornale del Giorno (edizione automatica dalle ultime 24h)
+- Categorie, ricerca full-text (italiano)
+- Pagine statiche: Chi siamo, Contatti, Privacy, Cookie
+- SEO: metadata dinamici, sitemap, robots
+
+### Staff / Admin
+- Login Supabase Auth (email + password)
+- Ruoli: `admin` e `editor` (via tabella `profiles` + RLS)
+- Dashboard con conteggi e lista articoli
+- Creazione / modifica / eliminazione notizie
+- Upload immagini su Supabase Storage
+- Stati: bozza · programmata · pubblicata
+- Flag Breaking news
+
+### Automazioni (Vercel Cron)
+- `0 6 * * *` → pubblica articoli programmati (`/api/cron/publish-scheduled`)
+- `0 5 * * *` → genera bozza (o pubblica) del Giornale del Giorno (`/api/cron/newspaper`)
+
+---
+
+## Setup passo-passo
+
+### 1. Supabase
+
+1. Crea un nuovo progetto su [supabase.com](https://supabase.com).
+2. Vai in **SQL Editor** e esegui in ordine:
+   - `supabase/schema.sql` (tabelle, indici, RLS, storage policies, funzioni)
+   - `supabase/seed.sql` (categorie, tag, 6 notizie demo)
+3. **Authentication → Providers**: abilita Email.
+4. **Authentication → URL Configuration**:
+   - Site URL: `https://tuo-dominio.vercel.app` (o `http://localhost:3000` in dev)
+   - Redirect URLs: aggiungi `http://localhost:3000/**` e `https://tuo-dominio.vercel.app/**`
+5. **Storage**: lo schema crea il bucket `romanews-media`. Verifica che esista e sia pubblico in lettura.
+6. Crea il primo utente staff:
+   - Authentication → Users → Add user (email + password)
+   - Copia l'UUID dell'utente
+   - In SQL Editor:
+     ```sql
+     insert into public.profiles (id, display_name, role)
+     values ('UUID-DELL-UTENTE', 'Redazione', 'admin')
+     on conflict (id) do update set role = 'admin';
+     ```
+
+### 2. Variabili d'ambiente
+
+Copia `.env.example` in `.env.local` e compila:
+
+```env
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+SUPABASE_SERVICE_ROLE_KEY=eyJ...   # MAI esporre al client
+CRON_SECRET=una-stringa-lunga-e-casuale
+# Opzionale: pubblica automaticamente il giornale invece di lasciarlo in bozza
+# AUTO_PUBLISH_NEWSPAPER=true
 ```
 
-## Setup locale
-
-1. Installa Node.js 20.10+ e crea un progetto Supabase.
-2. In Supabase SQL Editor esegui `supabase/schema.sql` su un progetto nuovo.
-3. Per un DB Romanews24 già esistente: fai prima un backup; confronta lo schema con le tabelle esistenti e applica le sole parti mancanti. Non eseguire un reset. Lo script usa `create table if not exists`, ma non modifica automaticamente colonne legacy con tipi incompatibili.
-4. Crea un utente in Supabase Authentication > Users. Il trigger crea il profilo con ruolo `editor`.
-5. Promuovi il primo amministratore da SQL, sostituendo l'UUID con quello dell'utente verificato:
-
-```sql
-update public.profiles set role='admin' where id='UUID-UTENTE';
-```
-
-6. Copia `.env.example` in `.env.local` e inserisci URL e anon key. La `SUPABASE_SERVICE_ROLE_KEY` deve restare esclusivamente server-side.
-7. Installa e avvia:
+### 3. Locale
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Variabili d'ambiente
+Apri http://localhost:3000  
+Staff: http://localhost:3000/staff/login
 
-| Variabile | Dove | Descrizione |
-|---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | Vercel + locale | URL canonico del sito |
-| `NEXT_PUBLIC_SUPABASE_URL` | Vercel + locale | URL progetto Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel + locale | Chiave pubblica anon |
-| `SUPABASE_SERVICE_ROLE_KEY` | Solo server Vercel | Bypass RLS per cron; mai nel browser |
-| `CRON_SECRET` | Vercel | Segreto lungo per proteggere cron |
-| `AUTO_PUBLISH_NEWSPAPER` | Vercel | `false` consigliato: crea bozze da approvare |
+### 4. Deploy su Vercel
 
-## Deploy Vercel
+1. Push del repo su GitHub.
+2. Import project su Vercel.
+3. Aggiungi le stesse env vars (con `NEXT_PUBLIC_SITE_URL` = URL di produzione).
+4. Deploy.
+5. In Vercel → Project → Settings → Cron Jobs: i job definiti in `vercel.json` vengono registrati automaticamente.
+6. Verifica che `CRON_SECRET` sia impostato: le route cron controllano `Authorization: Bearer <CRON_SECRET>`.
 
-1. Pubblica il repository su GitHub.
-2. Importa il repository in Vercel, framework Next.js.
-3. Inserisci tutte le variabili d'ambiente per Production, Preview e Development (usa progetti/chiavi separate se necessario).
-4. Deploy. Verifica dominio e `NEXT_PUBLIC_SITE_URL`.
-5. I cron in `vercel.json` sono pianificati secondo UTC: `0 5 * * *` corrisponde alle 06:00 in Italia in inverno e alle 07:00 in estate. Per pubblicazione alle 07:00 locali tutto l'anno, usare due schedule stagionali o un cron ogni ora che controlli l'ora Europe/Rome.
-6. Vercel Cron invia `Authorization: Bearer <CRON_SECRET>`; verificare il piano Vercel e la disponibilità dei cron.
-7. Verifica `/api/cron/newspaper` e `/api/cron/publish-scheduled` con chiamata autorizzata.
+---
 
-## Giornale automatico
+## Struttura cartelle
 
-Il cron seleziona gli articoli pubblicati nelle ultime 24 ore, dà priorità alle breaking news e crea/aggiorna l'edizione del giorno. Per impostazione predefinita crea una **bozza**: la redazione deve controllarla e pubblicarla. È possibile attivare `AUTO_PUBLISH_NEWSPAPER=true` solo dopo aver verificato il flusso editoriale. Non è integrato un modello AI né viene copiato testo da fonti esterne.
+```
+src/
+  app/
+    (public)/          # layout pubblico
+      page.tsx         # homepage
+      notizie/[slug]/  # articolo
+      categoria/[slug]
+      ricerca/
+      giornale/
+      [page]/          # chi-siamo, contatti, privacy, cookie
+    staff/             # area protetta
+      login/
+      nuovo/
+      edit/[id]/
+      actions.ts       # server actions
+    api/
+      cron/
+        newspaper/
+        publish-scheduled/
+      staff/upload/
+  components/          # UI riutilizzabile
+  lib/
+    supabase/          # client, server, admin, public
+    auth.ts
+    types.ts
+    utils.ts
+supabase/
+  schema.sql
+  seed.sql
+```
 
-Prompt editoriale suggerito (uso manuale, con contenuti interni):
-> Agisci come caporedattore di Romanews24. Usa esclusivamente gli articoli forniti. Crea titolo, sottotitolo, apertura e ordine delle notizie per l'edizione del giorno. Non aggiungere fatti, risultati, citazioni o indiscrezioni non presenti nei testi. Segnala le informazioni mancanti e mantieni tono giornalistico italiano.
+---
 
-## Fonti esterne
+## Schema database (principale)
 
-`news_suggestions` è predisposta per una coda di suggerimenti. Integrare feed RSS o API autorizzate, salvando URL, titolo e metadati; non ripubblicare articoli o immagini senza licenza/permesso. La pubblicazione resta manuale.
+| Tabella | Ruolo |
+|---------|--------|
+| `profiles` | Utenti staff + ruolo |
+| `categories` | Categorie notizie |
+| `tags` / `post_tags` | Tag |
+| `posts` | Articoli (full-text search italiano) |
+| `post_images` | Gallery |
+| `daily_newspapers` + `newspaper_posts` | Giornale del giorno |
+| `comments` | Commenti moderati |
+| `post_reactions` | Like/reazioni |
+| `news_suggestions` | Coda suggerimenti da fonti esterne |
+| `site_settings` | Breaking banner, link social |
 
-## Sicurezza e checklist prima della produzione
+Tutte le tabelle hanno **RLS**. Solo lo staff autenticato con profilo può scrivere.
 
-- Configurare redirect URL e Site URL in Supabase Auth.
-- Abilitare MFA per gli admin e limitare la creazione utenti.
-- La registrazione pubblica non è esposta: creare utenti dallo staff Supabase e promuovere i ruoli manualmente.
-- La service role key non deve mai comparire in variabili `NEXT_PUBLIC_*`.
-- Aggiungere rate limiting/WAF a commenti, reactions e view endpoint, CAPTCHA dove necessario.
-- La funzione `track_post_view` attuale è best-effort e non deduplica i visitatori: aggiungere hashing server-side e rate limit per statistiche affidabili.
-- Configurare backup Supabase, log/alert, monitoraggio errori e test di restore.
-- Completare Privacy/Cookie Policy con titolare, trattamenti, cookie effettivi e banner consenso. Le pagine presenti sono segnaposto, non testi legali.
-- Aggiungere editor rich-text sicuro (Tiptap/Lexical), upload UI Storage, anteprima, gestione gallery, moderazione commenti, modifica/cancellazione articoli e gestione giornale prima del go-live.
-- Aggiungere test unitari/E2E e verificare accessibilità, performance e SEO con Lighthouse.
+---
 
-## Funzionalità incluse in questo starter
+## Generazione Giornale del Giorno
 
-- Homepage e card editoriali responsive; pagina articolo con metadata Open Graph; categorie, ricerca full-text e giornale.
-- Login Supabase, dashboard staff e creazione articolo base.
-- Ruoli admin/editor via profilo e RLS.
-- Cron per pubblicazione programmata e generazione bozza del giornale.
-- Sitemap, robots e pagine statiche iniziali.
+Il cron `/api/cron/newspaper` (ogni giorno alle 05:00 UTC ≈ 06:00/07:00 Italia):
 
-Questo repository è una base applicativa concreta, non una certificazione di produzione: prima di un lancio pubblico vanno completati i punti della checklist e collaudati schema/RLS sul progetto Supabase effettivo.
+1. Prende le notizie pubblicate nelle ultime 24 ore.
+2. Crea/aggiorna l'edizione del giorno (`daily_newspapers`).
+3. Collega gli articoli ordinati in `newspaper_posts`.
+4. Di default lascia lo stato **draft** (lo staff può rivedere).  
+   Imposta `AUTO_PUBLISH_NEWSPAPER=true` solo dopo aver definito la policy editoriale.
 
-## Upload media
-Il form `/staff/nuovo` carica la copertina nel bucket `romanews-media` tramite `/api/staff/upload`. Il server verifica sessione, ruolo, MIME type e limite 8 MB; le policy Storage RLS sono definite nello schema SQL.
+Puoi anche richiamare manualmente l'endpoint con header `Authorization: Bearer $CRON_SECRET`.
 
-## Nota funzionalità ancora da completare
-Il repository include una base funzionante per home, categorie, ricerca, articoli, login, dashboard, creazione articoli, upload copertina e cron. Non include ancora workflow UI completo di modifica/eliminazione, editor visuale rich-text, riordino gallery, moderazione commenti/reazioni, anteprima visuale draft, UI di editing giornale, importer RSS/scraper, push notification, rate limiting distribuito o suite E2E. Questi elementi richiedono implementazione e collaudo prima di definirlo production-ready.
+---
+
+## SEO e performance
+
+- `generateMetadata` dinamico su articoli (title, description, OG, Twitter card).
+- `sitemap.ts` e `robots.ts`.
+- `revalidate` ISR (60s homepage/articoli, 300s giornale).
+- Immagini su Supabase Storage + `next/image` con remotePatterns.
+- Font Oswald (display) + system sans.
+- Mobile-first, colori Roma (`roma-deep`, `roma-wine`, `roma-gold`).
+
+Consigli extra:
+- Aggiungere Tiptap/Lexical per rich-text vero.
+- Abilitare Supabase Realtime per breaking news live.
+- OneSignal / Web Push per notifiche.
+- Rate-limit sulle view e sui commenti.
+- Completare Privacy/Cookie con testi legali reali + banner consenso.
+
+---
+
+## Checklist pre-produzione
+
+- [ ] RLS testata con utenti anon e staff
+- [ ] Bucket Storage e policy verificate
+- [ ] Primo admin creato e login funzionante
+- [ ] Cron secret e job attivi su Vercel
+- [ ] Site URL e redirect Auth aggiornati
+- [ ] Seed demo sostituito con contenuti reali
+- [ ] Privacy Policy e Cookie Policy legali
+- [ ] Backup Supabase e monitoring errori
+
+---
+
+Romanews24 – il cuore giallorosso, ogni giorno.

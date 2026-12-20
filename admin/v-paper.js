@@ -1,5 +1,5 @@
 // Giornale del Giorno: genera, modifica titoli/sommari, rimuovi notizie, anteprima, pronto/pubblica.
-import { sb, esc, toast, modal } from "/admin/core.js";
+import { sb, esc, toast, modal, download } from "/admin/core.js";
 import { newspaperHTML } from "/assets/app.js";
 
 const tomorrow = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date(Date.now() + 864e5));
@@ -13,7 +13,7 @@ export default async function (root) {
   const gen = cfg?.value?.gen_hour ?? 22, pub = cfg?.value?.pub_hour ?? 7;
   root.innerHTML = `
     <div class="pagehead"><div><h1>Giornale del Giorno</h1><p class="sub">Ogni giorno alle ${gen}:05 (ora di Roma) viene creata la bozza di domani con le notizie delle ultime 24 ore; alle ${pub}:05 esce sul sito. Qui puoi ritoccarla prima.</p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="f" type="date" id="gdate" value="${tomorrow()}" style="width:auto"><button class="btn gold" id="gen">⚡ Genera ora</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="f" type="date" id="gdate" value="${tomorrow()}" style="width:auto"><button class="btn gold" id="gen">⚡ Genera ora</button><button class="btn" id="pdf">📄 Giornale PDF</button><a class="btn ghost" target="_blank" href="${sb.storage.from('media').getPublicUrl('paper/latest.pdf').data.publicUrl}">Ultimo PDF ↗</a></div></div>
     <div id="list"></div>`;
 
   root.querySelector("#gen").addEventListener("click", async () => {
@@ -21,6 +21,11 @@ export default async function (root) {
     if (error) return toast(error.message, "err");
     toast(data ? "Bozza generata ✓" : "Nessuna bozza creata: nessuna notizia nelle ultime 24h, oppure l'edizione è già pronta/pubblicata.", data ? "ok" : "err");
     import("/admin/v-paper.js").then((m) => m.default(root));
+  });
+
+  root.querySelector("#pdf").addEventListener("click", async () => {
+    try { const { frontPage } = await import("/assets/paper-pdf.js"); download(await frontPage(sb), "romanews24-giornale.pdf"); }
+    catch (e) { toast("PDF non disponibile: " + e.message, "err"); }
   });
 
   const list = root.querySelector("#list");

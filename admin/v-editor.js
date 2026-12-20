@@ -191,6 +191,16 @@ async function show(root, id, { saved = false } = {}) {
         } else await sb.from("posts").update({ card_image: null, card_pdf: null }).eq("id", postId);
       } catch (e) { toast("Notizia salvata, ma la card no: " + e.message, "err"); }
 
+      // Giornale in PDF (prima pagina in stile quotidiano), aggiornato a ogni notizia pubblicata
+      if (status === "published") {
+        try {
+          const { frontPage } = await import("/assets/paper-pdf.js");
+          const blob = await frontPage(sb, { ...row, id: postId });
+          await uploadBlob(`paper/${new Date().toISOString().slice(0, 10)}.pdf`, blob, "application/pdf");
+          await uploadBlob("paper/latest.pdf", blob, "application/pdf");
+        } catch (e) { toast("Notizia salvata, ma il giornale PDF no: " + e.message, "err"); }
+      }
+
       try { localStorage.removeItem(DKEY); } catch {}
       toast(status === "published" ? "Notizia pubblicata ✓" : status === "scheduled" ? "Notizia programmata ✓" : "Bozza salvata ✓");
       if (location.hash !== here) return; // l'utente ha cambiato pagina mentre salvava

@@ -1,0 +1,31 @@
+/* Look moderno + animazioni (sito e area staff). Rispetta "riduci animazioni". */
+html{scroll-behavior:smooth}
+body{animation:rnfade .6s ease both}
+@keyframes rnfade{from{opacity:0}to{opacity:1}}
+@keyframes rnshift{0%{background-position:0 50%}50%{background-position:100% 50%}100%{background-position:0 50%}}
+@keyframes rnfloat{0%,100%{transform:translate(0,0)}50%{transform:translate(-30px,24px)}}
+@keyframes rnpulse{0%{box-shadow:0 0 0 0 rgba(240,188,66,.55)}100%{box-shadow:0 0 0 14px rgba(240,188,66,0)}}
+#rnprog{position:fixed;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,#F0BC42,#fff);z-index:99;transition:width .1s}
+.site-header{background:rgba(142,31,47,.86)!important;backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);transition:box-shadow .3s}
+.site-header.scrolled{box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.logo{transition:transform .3s,letter-spacing .3s}.logo:hover{transform:scale(1.05);letter-spacing:.03em}
+.mainnav a{transition:transform .2s}.mainnav a:hover{transform:translateY(-2px)}
+.cats a{position:relative}.cats a::after{content:"";position:absolute;left:0;bottom:-3px;height:2px;width:0;background:var(--gold);transition:width .3s}.cats a:hover::after{width:100%}
+.theme{transition:transform .5s}.theme:hover{transform:rotate(180deg)}
+.btn-login{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);color:#fff;border:1px solid var(--gold);padding:6px 14px;border-radius:999px;font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap;animation:rnpulse 2.4s infinite;transition:background .25s,color .25s,transform .25s}
+.btn-login:hover{background:var(--gold);color:var(--ink);transform:translateY(-2px) scale(1.04)}
+.hero{background:linear-gradient(120deg,var(--dark),var(--red),#c2334a,var(--dark))!important;background-size:300% 300%!important;animation:rnshift 14s ease infinite}
+.hero::after{animation:rnfloat 9s ease-in-out infinite}
+.rv{opacity:0;transform:translateY(26px) scale(.98);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0ms)}
+.rv.in{opacity:1;transform:none}
+.card,.post,.tile,.panel,.kpi,.pe-item{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
+.card:hover,.post:hover,.tile:hover,.kpi:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(90,10,20,.22)}
+.card img,.post img,.tile img{transition:transform .6s}.card:hover img,.post:hover img,.tile:hover img{transform:scale(1.06)}
+.btn{transition:transform .2s,box-shadow .2s,filter .2s}.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.dashgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px;margin-top:22px}
+.dashgrid .panel{margin:0}
+.nt{width:100%;min-height:110px;resize:vertical}
+.chk{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.chk label{font-size:12px;background:var(--line);padding:3px 9px;border-radius:999px;cursor:pointer}
+.side a{transition:transform .2s,background .2s}.side a:hover{transform:translateX(4px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+[hidden]{display:none!important}

@@ -75,8 +75,10 @@ export async function mountChrome() {
       <a class="logo" href="/">ROMA<b>NEWS</b>24</a>
       <form action="/" method="get"><input name="q" placeholder="Cerca notizie…" aria-label="Cerca"></form>
       <nav class="mainnav"><a href="/partite">⚽ Partite</a><a class="btn-gold" href="/giornale">Giornale</a></nav>
+      <a class="btn-login" href="/admin/">🔐 Login staff</a>
       <button class="theme" id="theme" aria-label="Cambia tema">🌙</button></div>
       <nav class="cats">${(cats || []).map((c) => `<a href="/?cat=${esc(c.slug)}">${esc(c.name)}</a>`).join("")}</nav></header>`;
+  import("/assets/modern.js");
   $("#theme")?.addEventListener("click", () => {
     const dark = document.documentElement.dataset.theme !== "dark";
     document.documentElement.dataset.theme = dark ? "dark" : "light";

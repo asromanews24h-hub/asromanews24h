@@ -42,4 +42,5 @@ export default async function (root) {
         <div class="panel"><h2>Bozze recenti</h2><div class="list">${drafts.map((p) => `<div class="it"><div><a href="#/posts/${p.id}">${esc(p.title || "(senza titolo)")}</a></div><small>${fmtDateTime(p.updated_at)}</small></div>`).join("") || `<p class="sub">Nessuna bozza.</p>`}</div></div>
       </div>
     </div>`;
+  import("/admin/v-widgets.js").then((m) => m.default(root)).catch((e) => console.warn(e));
 }
